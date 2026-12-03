@@ -36,7 +36,7 @@ directories = "6"
 which = "8"
 tempfile = "3"
 hound = "3"
-jiff = { version = "1.0.2", default-features = false, features = ["std", "serde"] }
+jiff = { version = "1.0.3", default-features = false, features = ["std", "serde"] }
 futures-util = "0.3"
 url = "2.5.9"
 clap_complete = "4.6.12"
