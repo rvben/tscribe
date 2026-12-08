@@ -2,7 +2,7 @@ use directories::ProjectDirs;
 use std::path::PathBuf;
 
 pub const DEFAULT_MODEL_EN: &str = "small.en";
-pub const DEFAULT_MODEL_MULTI: &str = "small";
+pub const DEFAULT_MODEL_MULTI: &str = "large-v3-turbo";
 pub const DEFAULT_LANG: &str = "en";
 
 #[derive(Debug, Clone)]
@@ -72,8 +72,17 @@ mod tests {
 
     #[test]
     fn default_model_picks_multi_for_other_langs() {
-        assert_eq!(default_model_for_lang("nl"), "small");
-        assert_eq!(default_model_for_lang("fr"), "small");
+        assert_eq!(default_model_for_lang("nl"), "large-v3-turbo");
+        assert_eq!(default_model_for_lang("fr"), "large-v3-turbo");
+    }
+
+    #[test]
+    fn default_models_are_registered_and_match_their_language() {
+        let en = crate::model::lookup(DEFAULT_MODEL_EN).expect("English default in registry");
+        assert!(!en.multilingual);
+        let multi =
+            crate::model::lookup(DEFAULT_MODEL_MULTI).expect("multilingual default in registry");
+        assert!(multi.multilingual);
     }
 
     #[test]

@@ -50,6 +50,13 @@ pub const REGISTRY: &[Model] = &[
         multilingual: true,
     },
     Model {
+        name: "large-v3-turbo",
+        size_mb: 1550,
+        url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
+        sha256: "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
+        multilingual: true,
+    },
+    Model {
         name: "large-v3",
         size_mb: 2900,
         url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin",
@@ -58,6 +65,11 @@ pub const REGISTRY: &[Model] = &[
     },
 ];
 
+/// Every model name in registry order, for help text and the schema.
+pub fn names() -> Vec<&'static str> {
+    REGISTRY.iter().map(|m| m.name).collect()
+}
+
 pub fn lookup(name: &str) -> Option<&'static Model> {
     REGISTRY.iter().find(|m| m.name == name)
 }
@@ -65,11 +77,7 @@ pub fn lookup(name: &str) -> Option<&'static Model> {
 /// Error message listing every model name, for when the user passes an
 /// unknown `-m`. Kept in one place so `run` and `models download` agree.
 pub fn unknown_model_message(name: &str) -> String {
-    let available = REGISTRY
-        .iter()
-        .map(|m| m.name)
-        .collect::<Vec<_>>()
-        .join(", ");
+    let available = names().join(", ");
     format!("unknown model: {name} (available: {available})")
 }
 
@@ -198,6 +206,7 @@ mod tests {
     fn lookup_finds_known_models() {
         assert!(lookup("small.en").is_some());
         assert!(lookup("large-v3").is_some());
+        assert!(lookup("large-v3-turbo").is_some());
         assert!(lookup("nonsense").is_none());
     }
 

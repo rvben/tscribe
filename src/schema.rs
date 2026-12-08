@@ -355,17 +355,8 @@ pub fn build() -> Schema {
                             ty: "string",
                             required: true,
                             default: None,
-                            description: Some(
-                                "Model name (tiny.en, base.en, small.en, medium.en, small, large-v3).",
-                            ),
-                            enum_values: Some(vec![
-                                "tiny.en",
-                                "base.en",
-                                "small.en",
-                                "medium.en",
-                                "small",
-                                "large-v3",
-                            ]),
+                            description: Some("Model name; see enum_values."),
+                            enum_values: Some(crate::model::names()),
                         }],
                         output_fields: vec![],
                         subcommands: vec![],
@@ -432,16 +423,9 @@ pub fn build() -> Schema {
                         required: false,
                         default: None,
                         description: Some(
-                            "Whisper model name. Default: small.en for English, small for other languages.",
+                            "Whisper model name. Default: small.en for English, large-v3-turbo for other languages.",
                         ),
-                        enum_values: Some(vec![
-                            "tiny.en",
-                            "base.en",
-                            "small.en",
-                            "medium.en",
-                            "small",
-                            "large-v3",
-                        ]),
+                        enum_values: Some(crate::model::names()),
                     },
                     Arg {
                         name: "-l/--lang",

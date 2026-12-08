@@ -77,7 +77,8 @@ Grab the latest from [Releases](https://github.com/rvben/tscribe/releases).
 ## Quickstart
 
 > **Heads-up:** first run downloads the default `small.en` model (~466 MB,
-> roughly 30-60s on a good connection) into your cache dir. Every run after
+> roughly 30-60s on a good connection) into your cache dir. Other languages
+> use `large-v3-turbo` (~1.6 GB). Every run after
 > that uses the cached model — and cached transcripts come back instantly.
 
 ```sh
@@ -132,8 +133,9 @@ Other formats: `txt`, `json`, `srt`, `vtt`.
 | `base.en` | 142 MB | Good quality |
 | `small.en` | 466 MB | **Default** |
 | `medium.en` | 1.4 GB | Excellent |
-| `small` | 466 MB | Multilingual (auto for `--lang` ≠ `en`) |
-| `large-v3` | 2.9 GB | Best, multilingual |
+| `small` | 466 MB | Multilingual, smallest |
+| `large-v3-turbo` | 1.6 GB | Multilingual, **default** for `--lang` ≠ `en` |
+| `large-v3` | 2.9 GB | Multilingual, largest |
 
 Pre-download: `tscribe models download <name>`.
 List: `tscribe models list`.

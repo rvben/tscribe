@@ -97,7 +97,7 @@ pub struct TranscribeArgs {
     #[arg(short, long, default_value = "md")]
     pub format: Format,
 
-    /// Whisper model. Default: small.en for en, small for other langs.
+    /// Whisper model. Default: small.en for en, large-v3-turbo for other langs.
     #[arg(short, long)]
     pub model: Option<String>,
 
