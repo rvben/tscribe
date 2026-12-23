@@ -5,6 +5,7 @@ use std::time::Instant;
 use tokio::runtime::Runtime;
 use tscribe::cache::Cache;
 use tscribe::cli::{CacheAction, Cli, Command, ModelAction, ResolvedOutputMode};
+use tscribe::cohere;
 use tscribe::config::Paths;
 use tscribe::deps::{self, FFMPEG, YT_DLP};
 use tscribe::error::Error;
@@ -247,8 +248,9 @@ fn run_models(
             }
         }
         ModelAction::Download { name } => {
-            let m = model::lookup(&name)
-                .ok_or_else(|| Error::BadArg(model::unknown_model_message(&name)))?;
+            let m = model::lookup(&name).ok_or_else(|| {
+                Error::BadArg(model::unknown_model_message(&name, &model::names()))
+            })?;
             let reporter = Reporter::new(Verbosity::Normal);
             let pb = reporter.download_bar(None);
             let pb_ref = pb.as_ref();
@@ -323,7 +325,8 @@ fn run_doctor(
             "models": shown_models,
             "models_total": total_models,
             "cache_dir": paths.cache_dir.display().to_string(),
-            "model_dir": paths.model_dir.display().to_string()
+            "model_dir": paths.model_dir.display().to_string(),
+            "cohere_metal": cohere::locate().map(|p| p.display().to_string())
         });
 
         if let Some(ref af) = active_fields {
@@ -348,6 +351,14 @@ fn run_doctor(
         println!();
         println!("Cache:    {}", paths.cache_dir.display());
         println!("Models:   {}", paths.model_dir.display());
+        println!();
+        println!(
+            "cohere-metal (optional, for -m {}): {}",
+            cohere::MODEL,
+            cohere::locate()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| "not installed".into())
+        );
         println!();
         println!("Models on disk:");
         let mut any = false;

@@ -41,6 +41,7 @@ futures-util = "0.3"
 url = "2.5.9"
 clap_complete = "4.6.12"
 log = { version = "0.4", features = ["std"] }
+unicode-normalization = "0.1.26"
 
 [dependencies.whisper-rs]
 version = "0.16"

@@ -140,6 +140,51 @@ Other formats: `txt`, `json`, `srt`, `vtt`.
 Pre-download: `tscribe models download <name>`.
 List: `tscribe models list`.
 
+### Cohere Transcribe (optional, Apple Silicon)
+
+`-m cohere-transcribe-2.0` transcribes with
+[Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)
+on the Mac's GPU, through the separately installed
+[`cohere-metal`](https://github.com/BradleyFarquharson/cohere-metal) command:
+
+```sh
+tscribe "https://youtu.be/dQw4w9WgXcQ" -l nl -m cohere-transcribe-2.0
+```
+
+It made fewer word errors than the Whisper defaults on read speech (FLEURS test
+clips; 364 Dutch, 350 English):
+
+| Language | Cohere | `large-v3-turbo` | `small.en` |
+|----------|--------|------------------|------------|
+| Dutch    | 3.5%   | 6.0%             | n/a        |
+| English  | 3.9%   | 5.2%             | 6.2%       |
+
+Setup needs macOS 26 and Xcode 26 or later, and Python 3.12 or later for the
+one-time export of the model, which takes about 2 GB on disk:
+
+```sh
+git clone https://github.com/BradleyFarquharson/cohere-metal
+cd cohere-metal
+git checkout ea9fa2072d5808722bc20ccc355b58900e0c9f30  # the version tested with tscribe
+python3 -m venv .venv
+.venv/bin/pip install -r tools/requirements.txt
+.venv/bin/python tools/export.py --model-dir CohereLabs/cohere-transcribe-2.0 \
+  --encoder-quant q8 --decoder-quant q4 --out ~/.cache/cohere-metal/full-q8q4
+swift build -c release
+ln -s "$PWD/.build/release/cohere-metal" /opt/homebrew/bin/  # or another folder on PATH
+```
+
+Keep the clone, because the link points into it. `tscribe doctor` shows whether
+the command is found. Set `COHERE_METAL_DIR` if the exported model is in another
+folder.
+
+- Languages: `ar`, `de`, `el`, `en`, `es`, `fr`, `it`, `ko`, `nl`, `pl`, `pt` and
+  `vi`. The model does not detect the language, so pass `-l` for anything other
+  than English.
+- `--threads` and `tscribe models` apply to Whisper only.
+- `cohere-metal` is MIT licensed and the model is Apache 2.0. Neither is part of
+  tscribe or its releases.
+
 ## Cache
 
 Transcripts are cached at:
@@ -208,7 +253,11 @@ branch despite its speed and Dutch accuracy gains. Its source-available terms,
 compulsory reporting, redistribution restrictions, and differing license-version
 references require an explicit licensing decision before any future adoption.
 The experimental integration must not be merged as a routine performance upgrade.
-Whisper remains the default and supported backend.
+
+Cohere Transcribe 2.0 through `cohere-metal` was reviewed on 2026-12-24: the model
+is Apache 2.0 and the engine MIT, both run locally, and neither requires
+reporting or activation. It is available as an optional, separately installed
+backend. Whisper remains the default.
 
 ## License
 

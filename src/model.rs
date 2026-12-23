@@ -74,10 +74,9 @@ pub fn lookup(name: &str) -> Option<&'static Model> {
     REGISTRY.iter().find(|m| m.name == name)
 }
 
-/// Error message listing every model name, for when the user passes an
-/// unknown `-m`. Kept in one place so `run` and `models download` agree.
-pub fn unknown_model_message(name: &str) -> String {
-    let available = names().join(", ");
+/// Error message listing the names that are valid where `name` was given.
+pub fn unknown_model_message(name: &str, available: &[&str]) -> String {
+    let available = available.join(", ");
     format!("unknown model: {name} (available: {available})")
 }
 

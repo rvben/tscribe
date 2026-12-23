@@ -1,5 +1,6 @@
 use crate::audio;
 use crate::cache::Cache;
+use crate::cohere;
 use crate::config::{Paths, default_model_for_lang};
 use crate::download;
 use crate::error::Result;
@@ -20,6 +21,19 @@ pub struct PipelineOptions {
     pub allow_model_download: bool,
 }
 
+enum Engine {
+    Whisper(&'static model::Model),
+    Cohere(cohere::Engine),
+}
+
+/// Every name `--model` accepts: the Whisper registry, which tscribe downloads,
+/// and the separately installed Cohere model.
+pub fn selectable_models() -> Vec<&'static str> {
+    let mut names = model::names();
+    names.push(cohere::MODEL);
+    names
+}
+
 pub struct PipelineResult {
     pub entry: TranscriptEntry,
     pub from_cache: bool,
@@ -35,6 +49,9 @@ pub async fn run(
         .model_name
         .clone()
         .unwrap_or_else(|| default_model_for_lang(&opts.language).to_string());
+    if model_name == cohere::MODEL {
+        cohere::check_language(&opts.language)?;
+    }
 
     let cache = if opts.use_cache || opts.refresh {
         let cache = Cache::new(paths.clone())?;
@@ -53,8 +70,14 @@ pub async fn run(
         None
     };
 
-    let model = model::lookup(&model_name)
-        .ok_or_else(|| crate::error::Error::BadArg(model::unknown_model_message(&model_name)))?;
+    let engine = if model_name == cohere::MODEL {
+        Engine::Cohere(cohere::Engine::discover()?)
+    } else {
+        Engine::Whisper(model::lookup(&model_name).ok_or_else(|| {
+            let names = selectable_models();
+            crate::error::Error::BadArg(model::unknown_model_message(&model_name, &names))
+        })?)
+    };
 
     // Probe the URL first so a bad link fails before we spend time fetching a
     // multi-hundred-MB model.
@@ -71,36 +94,32 @@ pub async fn run(
     };
 
     let workdir = tempfile::Builder::new().prefix("tscribe-").tempdir()?;
-    let (model_path, wav) = prepare_inputs(&opts, paths, reporter, model, workdir.path()).await?;
-
-    let samples = audio::read_wav_samples(&wav)?;
-
-    let tx_pb = reporter.spinner("Transcribing...");
-    let segments = tokio::task::spawn_blocking({
-        let model_path = model_path.clone();
-        let language = opts.language.clone();
-        let threads = opts.threads;
-        move || {
-            transcribe::transcribe(
-                &samples,
-                TranscribeOptions {
-                    model_path: &model_path,
-                    language: &language,
-                    threads,
-                },
-            )
+    let segments = match engine {
+        Engine::Whisper(model) => {
+            let (model_path, wav) =
+                prepare_inputs(&opts, paths, reporter, model, workdir.path()).await?;
+            let samples = audio::read_wav_samples(&wav)?;
+            let language = opts.language.clone();
+            let threads = opts.threads;
+            report_transcription(reporter, async {
+                tokio::task::spawn_blocking(move || {
+                    transcribe::transcribe(
+                        &samples,
+                        TranscribeOptions {
+                            model_path: &model_path,
+                            language: &language,
+                            threads,
+                        },
+                    )
+                })
+                .await
+                .map_err(|e| crate::error::Error::Transcribe(format!("join error: {e}")))?
+            })
+            .await?
         }
-    })
-    .await
-    .map_err(|e| crate::error::Error::Transcribe(format!("join error: {e}")));
-    let segments = match segments.and_then(|r| r) {
-        Ok(s) => {
-            reporter.finish(tx_pb, format!("✓ Transcribed {} segments", s.len()));
-            s
-        }
-        Err(e) => {
-            reporter.fail(tx_pb, "✗ Transcribing...".to_string());
-            return Err(e);
+        Engine::Cohere(engine) => {
+            let wav = prepare_audio(&opts, reporter, workdir.path()).await?;
+            report_transcription(reporter, engine.transcribe(&wav, &opts.language)).await?
         }
     };
 
@@ -165,36 +184,54 @@ async fn prepare_inputs(
             }
         }
     };
-    let prepare_audio = async {
-        let dl_pb = reporter.spinner("Downloading audio...");
-        let audio_path = match download::fetch(&opts.url, workdir).await {
-            Ok(p) => {
-                reporter.finish(dl_pb, "✓ Audio downloaded".to_string());
-                p
-            }
-            Err(e) => {
-                reporter.fail(dl_pb, "✗ Downloading audio...".to_string());
-                return Err(e);
-            }
-        };
-
-        let conv_pb = reporter.spinner("Converting audio...");
-        let wav = match audio::convert_to_wav(&audio_path, workdir).await {
-            Ok(w) => {
-                reporter.finish(conv_pb, "✓ Audio converted".to_string());
-                w
-            }
-            Err(e) => {
-                reporter.fail(conv_pb, "✗ Converting audio...".to_string());
-                return Err(e);
-            }
-        };
-
-        Ok(wav)
-    };
     // Dropping the other branch on failure cleans up partial model files and
     // kills its media child process before the temporary work directory goes.
-    tokio::try_join!(prepare_model, prepare_audio)
+    tokio::try_join!(prepare_model, prepare_audio(opts, reporter, workdir))
+}
+
+async fn prepare_audio(
+    opts: &PipelineOptions,
+    reporter: &Reporter,
+    workdir: &std::path::Path,
+) -> Result<std::path::PathBuf> {
+    let dl_pb = reporter.spinner("Downloading audio...");
+    let audio_path = match download::fetch(&opts.url, workdir).await {
+        Ok(p) => {
+            reporter.finish(dl_pb, "✓ Audio downloaded".to_string());
+            p
+        }
+        Err(e) => {
+            reporter.fail(dl_pb, "✗ Downloading audio...".to_string());
+            return Err(e);
+        }
+    };
+
+    let conv_pb = reporter.spinner("Converting audio...");
+    let wav = match audio::convert_to_wav(&audio_path, workdir).await {
+        Ok(w) => {
+            reporter.finish(conv_pb, "✓ Audio converted".to_string());
+            w
+        }
+        Err(e) => {
+            reporter.fail(conv_pb, "✗ Converting audio...".to_string());
+            return Err(e);
+        }
+    };
+
+    Ok(wav)
+}
+
+async fn report_transcription(
+    reporter: &Reporter,
+    transcription: impl Future<Output = Result<Vec<Segment>>>,
+) -> Result<Vec<Segment>> {
+    let pb = reporter.spinner("Transcribing...");
+    let result = transcription.await;
+    match &result {
+        Ok(s) => reporter.finish(pb, format!("✓ Transcribed {} segments", s.len())),
+        Err(_) => reporter.fail(pb, "✗ Transcribing...".to_string()),
+    }
+    result
 }
 
 fn build_entry(

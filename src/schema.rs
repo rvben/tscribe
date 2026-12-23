@@ -182,7 +182,7 @@ pub fn build() -> Schema {
                         default: None,
                         description: Some(
                             "Comma-separated fields to include in JSON output \
-                             (version,dependencies,models,cache_dir,model_dir).",
+                             (version,dependencies,models,cache_dir,model_dir,cohere_metal).",
                         ),
                         enum_values: None,
                     },
@@ -218,6 +218,13 @@ pub fn build() -> Schema {
                         name: "model_dir",
                         ty: "string",
                         description: Some("Model directory path"),
+                    },
+                    Field {
+                        name: "cohere_metal",
+                        ty: "string|null",
+                        description: Some(
+                            "Path of the optional cohere-metal command, or null when it is not installed",
+                        ),
                     },
                 ],
                 subcommands: vec![],
@@ -423,9 +430,9 @@ pub fn build() -> Schema {
                         required: false,
                         default: None,
                         description: Some(
-                            "Whisper model name. Default: small.en for English, large-v3-turbo for other languages.",
+                            "Model name. Default: small.en for English, large-v3-turbo for other languages. cohere-transcribe-2.0 needs a separate cohere-metal installation on an Apple Silicon Mac.",
                         ),
-                        enum_values: Some(crate::model::names()),
+                        enum_values: Some(crate::pipeline::selectable_models()),
                     },
                     Arg {
                         name: "-l/--lang",
@@ -515,19 +522,19 @@ pub fn build() -> Schema {
                 kind: "transcription_failed",
                 exit_code: 4,
                 retryable: false,
-                description: "Whisper transcription process failed.",
+                description: "The transcription engine failed.",
             },
             ErrorKind {
                 kind: "missing_dependency",
                 exit_code: 5,
                 retryable: false,
-                description: "A required system dependency (yt-dlp or ffmpeg) is not installed.",
+                description: "A required system dependency (yt-dlp, ffmpeg, or cohere-metal for its model) is not installed.",
             },
             ErrorKind {
                 kind: "model_not_found",
                 exit_code: 6,
                 retryable: false,
-                description: "The requested whisper model is not installed and --no-download was set, or model download failed.",
+                description: "The requested model is not installed and tscribe may not or cannot download it, or its download failed.",
             },
             ErrorKind {
                 kind: "io_error",
