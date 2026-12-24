@@ -70,6 +70,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1](https://github.com/rvben/tscribe/compare/v0.3.0...v0.3.1) - 2026-12-24
+
+### Added
+
+- add Cohere Transcribe 2.0 as an optional Apple Silicon engine ([981445d](https://github.com/rvben/tscribe/commit/981445dfec8b387463baf7f0b9408981a9844344))
+- transcribe non-English audio with large-v3-turbo by default ([b93244b](https://github.com/rvben/tscribe/commit/b93244b3b94efc4f8365390485821718012493d1))
+
+### Fixed
+
+- **deps**: remediate vulnerable dependencies with upd (#2) ([bd3f9c6](https://github.com/rvben/tscribe/commit/bd3f9c62fad1f87175d6063cee0dec16c435c174))
+
 ## [0.3.0](https://github.com/rvben/tscribe/compare/v0.2.5...v0.3.0) - 2026-11-22
 
 ### Changed
