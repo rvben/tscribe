@@ -1,6 +1,6 @@
 [package]
 name = "tscribe"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 rust-version = "1.90"
 description = "Transcribe any video/audio URL into agent-friendly markdown using whisper.cpp"
@@ -41,6 +41,7 @@ futures-util = "0.3"
 url = "2.5.9"
 clap_complete = "4.6.12"
 log = { version = "0.4", features = ["std"] }
+unicode-normalization = "0.1.26"
 
 [dependencies.whisper-rs]
 version = "0.16"

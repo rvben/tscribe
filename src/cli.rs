@@ -97,7 +97,8 @@ pub struct TranscribeArgs {
     #[arg(short, long, default_value = "md")]
     pub format: Format,
 
-    /// Whisper model. Default: small.en for en, large-v3-turbo for other langs.
+    /// Whisper model, or cohere-transcribe-2.0 (needs cohere-metal).
+    /// Default: small.en for en, large-v3-turbo for other langs.
     #[arg(short, long)]
     pub model: Option<String>,
 
@@ -125,7 +126,7 @@ pub struct TranscribeArgs {
     #[arg(short, long, conflicts_with = "verbose")]
     pub quiet: bool,
 
-    /// Whisper thread count (default: available parallelism).
+    /// Whisper thread count (default: available parallelism). Not used by Cohere.
     #[arg(long, value_parser = clap::value_parser!(u32).range(1..=i64::from(i32::MAX)))]
     pub threads: Option<u32>,
 
