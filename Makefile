@@ -1,3 +1,6 @@
+# The minimum supported Rust version, as a rustup toolchain name.
+MSRV = $(shell sed -n 's/^rust-version = "\([0-9]*\.[0-9]*\)"$$/\1.0/p' Cargo.toml)
+
 .PHONY: init build test lint fmt fmt-check clippy nextest deny licenses ci clean release-patch release-minor release-major
 
 init:
@@ -48,3 +51,8 @@ release-major:
 .PHONY: prepare-dependency-ci
 prepare-dependency-ci:
 	cargo install --locked --version 0.9.152 cargo-nextest
+
+# Check that the crate builds on the declared minimum supported Rust version.
+.PHONY: msrv
+msrv:
+	cargo +$(MSRV) check --locked --all-targets
