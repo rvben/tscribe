@@ -50,14 +50,14 @@ jobs:
           tool: cargo-deny
 
       - name: fmt check
-        run: cargo fmt --all --check
+        run: make fmt-check
 
       - name: clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: make clippy
 
       - name: test
-        run: cargo nextest run --no-fail-fast
+        run: make nextest
 
       - name: deny
-        run: cargo deny check
+        run: make deny
         continue-on-error: true
